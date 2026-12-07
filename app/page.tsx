@@ -12,6 +12,7 @@ import { setState, useStore, dayKey, Sub } from "@/lib/store";
 import { useHold } from "@/lib/haptic";
 import {
   preLimit,
+  riskHours,
   AREAS,
   areaPct,
   bodyPct,
@@ -441,12 +442,16 @@ function AnsiaCard() {
 function TuDiaLinea({ now }: { now: number }) {
   const st = useStore();
   const r = nextRisk(st, now);
+  const risks = riskHours(st);
+  const hhmm = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`;
   return (
-    <section aria-label="Tu día" style={{ marginTop: 24, display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0, fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          <span style={{ ...mono, flex: "none", height: 26, display: "inline-flex", alignItems: "center", padding: "0 11px", borderRadius: 999, background: "#1d1a17", color: "#f5f5f0", fontSize: 11, fontWeight: 500, letterSpacing: "0.08em" }}>AHORA</span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r ? `${r.label} ${fmtIn(r.inMin)}` : "Sin horas de riesgo apuntadas"}</span>
+    <section aria-label="Tus horas de riesgo hoy" style={{ marginTop: 24, display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ minWidth: 0 }}>
+          <p className="eyebrow">Tus horas de riesgo hoy</p>
+          <p style={{ margin: "4px 0 0", fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+            {r ? `La próxima: ${r.label.toLowerCase()}, ${fmtIn(r.inMin)}` : "Aún no hay horas de riesgo"}
+          </p>
         </div>
         <Link href="/plan/" style={{ ...mono, flex: "none", height: 26, display: "inline-flex", alignItems: "center", padding: "0 11px", borderRadius: 999, boxShadow: "inset 0 0 0 1.5px var(--ink)", fontSize: 11, fontWeight: 500, letterSpacing: "0.08em", textDecoration: "none" }}>
           PLAN
@@ -454,12 +459,28 @@ function TuDiaLinea({ now }: { now: number }) {
       </div>
       <DayLine now={now} />
       <div style={{ ...mono, display: "flex", justifyContent: "space-between", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--ink-body)" }}>
-        <span>0</span>
+        <span>0 h</span>
         <span>6 h</span>
-        <span>Mediodía</span>
+        <span>12 h</span>
         <span>18 h</span>
-        <span>0</span>
+        <span>24 h</span>
       </div>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.4, color: "var(--ink-body)" }}>
+        El punto blanco es ahora. Las montañas son las horas en que más te apetece; el recuadro, la próxima.
+      </p>
+      {risks.length > 0 && (
+        <div className="hscroll" style={{ display: "flex", gap: 6, overflowX: "auto", margin: "0 -16px", padding: "2px 16px" }}>
+          {risks.map((x) => {
+            const on = r && x.min === r.min;
+            return (
+              <span key={x.min} style={{ flex: "none", height: 30, display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", background: on ? "#1d1a17" : "var(--chip)", color: on ? "#f5f5f0" : "var(--ink)", boxShadow: on ? "none" : "inset 0 0 0 1px var(--chip-edge)" }}>
+                <span style={{ ...mono, fontSize: 11, fontWeight: 500 }}>{hhmm(x.min)}</span>
+                {x.label}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
