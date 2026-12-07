@@ -38,7 +38,7 @@ function layout(n: number, W: number, H: number, len: number, thick: number, see
     const T = thick * scale;
     const step = L * 0.42; // separación entre centros de una misma fila
     const rowH = T * 0.95;
-    const base = Math.min(W * 0.94, L + step * Math.max(1, Math.sqrt(n) * 1.05));
+    const base = Math.min(W - L * 0.1, L + step * Math.max(1, Math.sqrt(n) * 1.05));
     const out: Placed[] = [];
     let k = 0;
     let placed = 0;
@@ -49,15 +49,19 @@ function layout(n: number, W: number, H: number, len: number, thick: number, see
       const cap = Math.max(1, Math.floor((span - L * 0.5) / step) + 1);
       const take = Math.min(cap, n - placed);
       const x0 = W / 2 - ((take - 1) * step) / 2;
-      const y = H - T / 2 - 2 - k * rowH;
+      // Margen para que el giro (±16°), el temblor y la sombra no se corten abajo.
+      const pad = L * 0.14 + T * 0.5 + rowH * 0.3 + 6;
+      const y = H - pad - k * rowH;
       for (let i = 0; i < take; i++) {
         const jx = (r() - 0.5) * step * 0.7;
         const jy = (r() - 0.5) * rowH * 0.6;
         const a = ((r() * 2 - 1) * 16 * Math.PI) / 180;
-        out.push({ x: x0 + i * step + jx, y: y + jy, a: r() < 0.5 ? a : a + Math.PI, s: scale });
+        const half = L * 0.48 + 4;
+        const x = Math.max(half, Math.min(W - half, x0 + i * step + jx));
+        out.push({ x, y: y + jy, a: r() < 0.5 ? a : a + Math.PI, s: scale });
       }
       placed += take;
-      topY = H - y + T;
+      topY = H - y + T + L * 0.14;
       k++;
     }
     if (topY <= H * 0.9 || tries === 15) {
