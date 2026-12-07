@@ -285,3 +285,16 @@ export function plural(n: number, one: string, many: string) {
 }
 
 export { dayKey, MIN, HOUR };
+
+/** Antes del día D: límite de hoy, que baja cada día desde lo que fumabas hasta el objetivo. */
+export function preLimit(st: State, kind: Sub, now = Date.now()) {
+  const s = st.settings;
+  const d = startOfDay(startOf(s, kind));
+  const from = Math.max(1, Math.round(perDay(s, kind)));
+  const to = Math.max(1, Math.round(from / 2.3));
+  const begin = startOfDay(s.planInicio ?? d - 7 * DAY);
+  const total = Math.max(1, Math.round((d - begin) / DAY));
+  const done = Math.min(total, Math.max(0, Math.round((startOfDay(now) - begin) / DAY)));
+  const limit = Math.round(from - (from - to) * (done / Math.max(1, total - 1)));
+  return { limit: Math.max(to, Math.min(from, limit)), from, to, daysLeft: Math.round((d - startOfDay(now)) / DAY) };
+}

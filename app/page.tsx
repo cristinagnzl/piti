@@ -11,6 +11,7 @@ import { DayLine } from "@/components/DayLine";
 import { setState, useStore, dayKey, Sub } from "@/lib/store";
 import { useHold } from "@/lib/haptic";
 import {
+  preLimit,
   AREAS,
   areaPct,
   bodyPct,
@@ -83,7 +84,7 @@ export default function Inicio() {
 
         <div style={{ marginTop: 16 }}>
           {both && <Selector sub={sub} now={now} />}
-          <Counter sub={sub} now={now} />
+          {day > 0 ? <Counter sub={sub} now={now} /> : <PreCounter sub={sub} now={now} />}
         </div>
 
         <AnsiaCard />
@@ -313,6 +314,69 @@ function Counter({ sub, now }: { sub: Sub; now: number }) {
           </span>
         </Link>
       </div>
+    </>
+  );
+}
+
+/* ---------- Antes del día D ---------- */
+
+function PreCounter({ sub, now }: { sub: Sub; now: number }) {
+  const st = useStore();
+  const key = dayKey(now);
+  const { limit, daysLeft } = preLimit(st, sub, now);
+  const today = st.antes[key]?.[sub] ?? 0;
+  const isP = sub === "porro";
+  const over = today > limit;
+  const left = Math.max(0, limit - today);
+  const add = (d: number) =>
+    setState((x) => {
+      const cur = x.antes[key] ?? { porro: 0, tabaco: 0 };
+      return { antes: { ...x.antes, [key]: { ...cur, [sub]: Math.max(0, cur[sub] + d) } } };
+    });
+  const nombre = isP ? "porros" : "liados";
+  const round: React.CSSProperties = { width: 48, height: 48, border: 0, borderRadius: "50%", fontSize: 24, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" };
+
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 12, margin: "16px 0 14px" }}>
+        <span style={{ fontSize: 64, fontWeight: 800, letterSpacing: "-0.055em", lineHeight: 0.86, fontVariantNumeric: "tabular-nums" }}>{daysLeft}</span>
+        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.1, paddingBottom: 4, maxWidth: "10em" }}>
+          {daysLeft === 1 ? "día" : "días"} para dejar los {isP ? "porros" : "liados"}
+        </span>
+      </div>
+      <section
+        aria-label={`Hoy llevas ${today} de ${limit} ${nombre}`}
+        style={{
+          borderRadius: 28,
+          padding: "16px 16px 14px",
+          background: "linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.26))",
+          boxShadow: "0 1px 0 rgba(255,255,255,0.9) inset, 0 0 0 1px rgba(255,255,255,0.65) inset, 0 18px 36px -24px rgba(29,26,23,0.32)",
+        }}
+      >
+        <p className="eyebrow">Hoy, como mucho {limit}</p>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 10 }}>
+          <button type="button" aria-label={`Quitar uno`} onClick={() => add(-1)} disabled={today === 0} style={{ ...round, background: "var(--paper)", color: "var(--ink)", opacity: today === 0 ? 0.4 : 1 }}>−</button>
+          <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6 }} aria-live="polite">
+            <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: over ? "var(--terra-text)" : "var(--ink)" }}>{today}</span>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>de {limit}</span>
+          </span>
+          <button type="button" aria-label={`Apuntar uno`} onClick={() => add(1)} className="press" style={{ ...round, background: "#1d1a17", color: "#f5f5f0" }}>+</button>
+        </div>
+        <div style={{ display: "flex", gap: 3, marginTop: 14 }} aria-hidden="true">
+          {Array.from({ length: Math.max(limit, today) }).slice(0, 20).map((_, i) => (
+            <span key={i} style={{ flex: 1, height: 10, borderRadius: 3, background: i < today ? (i >= limit ? "var(--terra)" : "var(--ink)") : "transparent", boxShadow: i < today ? "none" : "inset 0 0 0 1.2px var(--line-strong)" }} />
+          ))}
+        </div>
+        <p style={{ margin: "12px 0 0", fontSize: 14, lineHeight: 1.4, color: "var(--ink-body)" }}>
+          {over
+            ? `Te has pasado ${today - limit}. No pasa nada: mañana el límite vuelve a bajar.`
+            : today === 0
+              ? `Pulsa + cada vez que fumes. El límite baja un poco cada día hasta el día D.`
+              : left === 0
+                ? "Has llegado a tu límite de hoy. Si te apetece otro, prueba a aguantar el ansia."
+                : `Te ${left === 1 ? "queda" : "quedan"} ${left} para hoy.`}
+        </p>
+      </section>
     </>
   );
 }

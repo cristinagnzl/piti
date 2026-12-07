@@ -47,6 +47,7 @@ export type Settings = {
   fagerstrom?: number;
   cast?: number;
   fase?: string;
+  planInicio?: number; // día en que hiciste el cuestionario (empieza la reducción)
 };
 
 export type State = {
@@ -62,6 +63,7 @@ export type State = {
   empaquetados: { porro: number; tabaco: number }; // unidades ya empaquetadas
   ejerciciosHechos: Record<string, number>;
   notado: Record<string, string[]>;
+  antes: Record<string, { porro: number; tabaco: number }>; // lo fumado antes del día D, por día
   sub: Sub;
 };
 
@@ -132,6 +134,7 @@ export function defaultState(): State {
     empaquetados: { porro: 0, tabaco: 0 },
     ejerciciosHechos: {},
     notado: {},
+    antes: {},
     sub: "porro",
   };
 }

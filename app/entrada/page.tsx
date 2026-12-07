@@ -170,6 +170,7 @@ export default function Entrada() {
         startPorros: startOfDay(dDay),
         startTabaco: porros ? startOfDay(dDay + 28 * DAY) : startOfDay(dDay),
         porrosCasa: n,
+        planInicio: startOfDay(),
         porrosFuera: fuera,
         diasFueraSemana: Math.min(7, salidas),
         salidasSemana: salidas,
