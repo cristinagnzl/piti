@@ -45,18 +45,18 @@ const FAGER: Q[] = [
   { q: "¿Cuánto tardas en fumar después de despertarte?", opts: [["Menos de 5 min", "Nada más abrir los ojos", 3], ["De 5 a 30 min", "Con el primer café", 2], ["De 31 a 60 min", "", 1], ["Más de 1 hora", "", 0]] },
   { q: "¿Te cuesta no fumar donde está prohibido?", opts: [["Sí", "Cines, trabajo, casas ajenas", 1], ["No", "", 0]] },
   { q: "¿Cuál te costaría más dejar?", opts: [["El primero de la mañana", "", 1], ["Cualquier otro", "", 0]] },
-  { q: "¿Cuántos fumas al día, contando porros?", opts: [["10 o menos", "", 0], ["De 11 a 20", "", 1], ["De 21 a 30", "", 2], ["31 o más", "", 3]] },
+  { q: "¿Cuántos cigarrillos fumas al día? Cada porro cuenta como uno.", opts: [["10 o menos", "", 0], ["De 11 a 20", "", 1], ["De 21 a 30", "", 2], ["31 o más", "", 3]] },
   { q: "¿Fumas más por la mañana que el resto del día?", opts: [["Sí", "", 1], ["No", "", 0]] },
   { q: "¿Fumas aunque estés enferma y en la cama?", opts: [["Sí", "", 1], ["No", "", 0]] },
 ];
 const OFTEN: [string, string, number][] = [["Nunca", "", 0], ["Rara vez", "", 1], ["De vez en cuando", "", 2], ["Bastante a menudo", "", 3], ["Muy a menudo", "", 4]];
 const CAST: Q[] = [
   { q: "En el último año, ¿has fumado porros antes de mediodía?", opts: OFTEN },
-  { q: "¿Has fumado estando sola?", opts: OFTEN },
-  { q: "¿Has notado problemas de memoria por fumar?", opts: OFTEN },
-  { q: "¿Alguien cercano te ha dicho que deberías fumar menos?", opts: OFTEN },
-  { q: "¿Has intentado reducir o dejarlo sin conseguirlo?", opts: OFTEN },
-  { q: "¿Has tenido problemas por fumar (discusiones, olvidos, peor rendimiento)?", opts: OFTEN },
+  { q: "¿Has fumado porros estando sola?", opts: OFTEN },
+  { q: "¿Has notado problemas de memoria por los porros?", opts: OFTEN },
+  { q: "¿Alguien cercano te ha dicho que deberías fumar menos porros?", opts: OFTEN },
+  { q: "¿Has intentado reducir o dejar los porros sin conseguirlo?", opts: OFTEN },
+  { q: "¿Has tenido problemas por los porros (discusiones, olvidos, peor rendimiento)?", opts: OFTEN },
 ];
 const FASE: Q = {
   q: "¿En qué punto estás?",
@@ -103,6 +103,10 @@ export default function Entrada() {
   const [age, setAge] = useState(30);
   const [yp, setYp] = useState(10);
   const [yl, setYl] = useState(10);
+  const [fuera, setFuera] = useState(Math.round(DEFAULT_SETTINGS.porrosFuera));
+  const [salidas, setSalidas] = useState(2);
+  const [liados, setLiados] = useState(DEFAULT_SETTINGS.liadosPorSalida);
+  const [dsub, setDsub] = useState(0); // pregunta dentro de "tus datos"
   const [fager, setFager] = useState<number[]>([2, 0, 1, 1, 1, 0]);
   const [cast, setCast] = useState<number[]>([3, 3, 1, 1, 1, 0]);
   const [fase, setFase] = useState(1);
@@ -110,20 +114,45 @@ export default function Entrada() {
   const [mot, setMot] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7]);
   const [dDay, setDDay] = useState(() => nextMonday());
   const [prep, setPrep] = useState<number[]>([]);
-  const TOTAL = 12;
+  const TOTAL = 9;
 
-  const tests = [...FAGER.map((q) => ({ ...q, tag: "Test de Fagerström" })), ...CAST.map((q) => ({ ...q, tag: "Test CAST" })), { ...FASE, tag: "Fase de cambio" }];
+  const tests = [...FAGER.map((q) => ({ ...q, tag: "Nicotina · Fagerström" })), ...CAST.map((q) => ({ ...q, tag: "Porros · test CAST" })), { ...FASE, tag: "Fase de cambio" }];
   const porros = quit.includes(0);
   const liado = quit.includes(1);
 
+  type Dq = { tag: string; q: string; value: number; unit: string; min: number; max: number; set: (n: number) => void; note?: string };
+  const datos: Dq[] = [
+    { tag: "Sobre ti", q: "¿Cuántos años tienes?", value: age, unit: "años", min: 14, max: 90, set: setAge, note: "Con tu edad calculo mejor cómo se recupera tu cuerpo." },
+    { tag: "Sobre ti", q: "¿Cuántos días a la semana sales?", value: salidas, unit: "días", min: 0, max: 7, set: setSalidas, note: "De fiesta, de cañas, a casa de amigos. Esos días se fuma distinto." },
+  ];
+  if (porros) {
+    const pq: Dq[] = [
+      { tag: "Porros", q: "En un día normal en casa, ¿cuántos porros te fumas?", value: n, unit: "porros", min: 1, max: 30, set: setN },
+      ...(salidas > 0 ? [{ tag: "Porros", q: "¿Y los días que sales?", value: fuera, unit: "porros", min: 0, max: 30, set: setFuera, note: "Solo los porros. El tabaco de liar va aparte." }] : []),
+      { tag: "Porros", q: "¿Cuántos años llevas fumando porros?", value: yp, unit: "años", min: 0, max: 60, set: setYp, note: "Más o menos. Cuenta desde que empezaste a fumar a diario." },
+    ];
+    pq.forEach((x, i) => datos.push({ ...x, tag: `Porros · ${i + 1} de ${pq.length}` }));
+  }
+  if (liado) {
+    const lq: Dq[] = [
+      ...(salidas > 0 ? [{ tag: "Tabaco de liar", q: "Los días que sales, ¿cuántos cigarrillos de liar te fumas?", value: liados, unit: "liados", min: 0, max: 40, set: setLiados, note: "Solo los cigarrillos, sin contar los porros." }] : []),
+      { tag: "Tabaco de liar", q: "¿Cuántos años llevas fumando tabaco de liar?", value: yl, unit: "años", min: 0, max: 60, set: setYl, note: "Aunque solo sea cuando sales." },
+    ];
+    lq.forEach((x, i) => datos.push({ ...x, tag: `Tabaco de liar · ${i + 1} de ${lq.length}` }));
+  }
+  const d = datos[Math.min(dsub, datos.length - 1)];
+
   const calc = useMemo(() => {
-    const total = n * 365 * yp;
-    const pyears = (n * yp + (liado ? 0.7 * yl : 0)) / 20;
+    const dOut = Math.min(7, salidas);
+    const porrosDia = porros ? (n * (7 - dOut) + fuera * dOut) / 7 : 0;
+    const total = porrosDia * 365 * yp;
+    const liadosTotal = liado ? liados * salidas * 52 * yl : 0;
+    const cigs = total + liadosTotal; // cada porro lleva un cigarrillo
     const f = fager.reduce((a, b) => a + b, 0);
     const c = cast.reduce((a, b) => a + b, 0);
     const dep = f <= 2 ? "Muy baja" : f <= 4 ? "Baja" : f <= 5 ? "Moderada" : f <= 7 ? "Alta" : "Muy alta";
-    return { total, pyears, hashKg: (total * 0.03) / 1000, euros: total * 0.22, f, c, dep };
-  }, [n, yp, yl, liado, fager, cast]);
+    return { total, liadosTotal, cigs, hashKg: (total * 0.03) / 1000, euros: total * 0.22 + liadosTotal * 0.16, f, c, dep };
+  }, [porros, liado, n, fuera, salidas, liados, yp, yl, fager, cast]);
 
   const daysToD = Math.max(0, Math.round((startOfDay(dDay) - startOfDay()) / DAY));
   const reduceTo = Math.max(1, Math.round(n / 2.3));
@@ -141,6 +170,10 @@ export default function Entrada() {
         startPorros: startOfDay(dDay),
         startTabaco: porros ? startOfDay(dDay + 28 * DAY) : startOfDay(dDay),
         porrosCasa: n,
+        porrosFuera: fuera,
+        diasFueraSemana: Math.min(7, salidas),
+        salidasSemana: salidas,
+        liadosPorSalida: liados,
         edad: age,
         anosPorros: yp,
         anosTabaco: yl,
@@ -157,17 +190,21 @@ export default function Entrada() {
   };
 
   const next = () => {
-    if (step === 6 && sub < tests.length - 1) return setSub(sub + 1);
+    if (step === 2 && dsub < datos.length - 1) return setDsub(dsub + 1);
+    if (step === 3 && sub === 5 && !porros) return setSub(12); // el CAST es solo de porros
+    if (step === 3 && sub < tests.length - 1) return setSub(sub + 1);
     if (step === 1 && !quit.length) return;
     setStep(Math.min(TOTAL - 1, step + 1));
   };
   const back = () => {
-    if (step === 6 && sub > 0) return setSub(sub - 1);
+    if (step === 2 && dsub > 0) return setDsub(Math.min(dsub, datos.length - 1) - 1);
+    if (step === 3 && sub === 12 && !porros) return setSub(5);
+    if (step === 3 && sub > 0) return setSub(sub - 1);
     setStep(Math.max(0, step - 1));
   };
   const toggle = (arr: number[], set: (v: number[]) => void, i: number) => set(arr.includes(i) ? arr.filter((x) => x !== i) : [...arr, i]);
 
-  const cta = step === 0 ? "Empezar" : step === 10 ? "Me parece bien" : "Siguiente";
+  const cta = step === 0 ? "Empezar" : step === 7 ? "Me parece bien" : "Siguiente";
   const t = tests[sub];
   const ans = sub < 6 ? fager[sub] : sub < 12 ? cast[sub - 6] : fase;
   const setAns = (v: number) => {
@@ -209,7 +246,7 @@ export default function Entrada() {
         )}
         {step === 1 && (
           <>
-            <p style={eyebrow}>Sobre ti · 1 de 5</p>
+            <p style={eyebrow}>Empezamos</p>
             <h1 style={h1}>¿Qué quieres dejar?</h1>
             <p style={lead}>Puedes elegir los dos.</p>
             <div style={{ display: "grid", gap: 10, marginTop: 22 }}>
@@ -222,39 +259,15 @@ export default function Entrada() {
             </div>
           </>
         )}
-        {step === 2 && (
+        {step === 2 && d && (
           <>
-            <p style={eyebrow}>Sobre ti · 2 de 5</p>
-            <h1 style={h1}>¿Cuántos porros fumas en un día normal en casa?</h1>
-            <Stepper value={n} unit="porros" min={1} max={30} onChange={setN} />
-            <p style={lead}>Cada uno lleva un cigarrillo entero, así que también cuenta como nicotina.</p>
+            <p style={eyebrow}>{d.tag}</p>
+            <h1 style={h1}>{d.q}</h1>
+            <Stepper value={d.value} unit={d.unit} min={d.min} max={d.max} onChange={d.set} />
+            {d.note && <p style={lead}>{d.note}</p>}
           </>
         )}
         {step === 3 && (
-          <>
-            <p style={eyebrow}>Sobre ti · 3 de 5</p>
-            <h1 style={h1}>¿Cuántos años tienes?</h1>
-            <Stepper value={age} unit="años" min={14} max={90} onChange={setAge} />
-            <p style={lead}>Con tu edad calculo mejor cómo se recupera tu cuerpo.</p>
-          </>
-        )}
-        {step === 4 && (
-          <>
-            <p style={eyebrow}>Sobre ti · 4 de 5</p>
-            <h1 style={h1}>¿Cuántos años llevas fumando porros?</h1>
-            <Stepper value={yp} unit="años" min={0} max={60} onChange={setYp} />
-            <p style={lead}>Más o menos. Cuenta desde que empezaste a fumar a diario.</p>
-          </>
-        )}
-        {step === 5 && (
-          <>
-            <p style={eyebrow}>Sobre ti · 5 de 5</p>
-            <h1 style={h1}>¿Y tabaco de liar?</h1>
-            <Stepper value={yl} unit="años" min={0} max={60} onChange={setYl} />
-            <p style={lead}>Aunque solo sea cuando sales.</p>
-          </>
-        )}
-        {step === 6 && (
           <>
             <p style={eyebrow}>{t.tag}{tagCount ? ` · ${tagCount}` : ""}</p>
             <h1 style={h1}>{t.q}</h1>
@@ -268,7 +281,7 @@ export default function Entrada() {
             </div>
           </>
         )}
-        {step === 7 && (
+        {step === 4 && (
           <>
             <p style={eyebrow}>Detonantes</p>
             <h1 style={h1}>¿Cuándo te apetece más?</h1>
@@ -280,7 +293,7 @@ export default function Entrada() {
             </div>
           </>
         )}
-        {step === 8 && (
+        {step === 5 && (
           <>
             <p style={eyebrow}>Tus motivos</p>
             <h1 style={h1}>¿Qué quieres recuperar?</h1>
@@ -292,20 +305,21 @@ export default function Entrada() {
             </div>
           </>
         )}
-        {step === 9 && (
+        {step === 6 && (
           <>
             <p style={eyebrow}>Lo que llevas fumado</p>
             <h1 style={{ margin: 0, fontSize: 40, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1.02 }}>
-              Unos <span style={hl}>{fmtN(calc.total)}</span> porros
+              {porros ? (<>Unos <span style={hl}>{fmtN(calc.total)}</span> porros</>) : (<>Unos <span style={hl}>{fmtN(calc.liadosTotal)}</span> liados</>)}
             </h1>
-            <p style={lead}>En {yp} años. No es para juzgarte: es tu punto de partida.</p>
+            <p style={lead}>En {porros ? yp : yl} años. No es para juzgarte: es tu punto de partida.</p>
             <div style={white}>
-              {[
-                ["Tabaco fumado", `${calc.pyears.toFixed(1).replace(".", ",")} paquetes-año`],
-                ["Hachís", `${calc.hashKg.toFixed(1).replace(".", ",")} kg`],
+              {([
+                ...(porros ? [["Hachís", `${calc.hashKg.toFixed(1).replace(".", ",")} kg`]] : []),
+                ...(porros && liado ? [["Cigarrillos de liar", fmtN(calc.liadosTotal)]] : []),
+                ["Tabaco en total", `${fmtN(calc.cigs)} cigarrillos`],
                 ["Dinero", `${fmtN(calc.euros)} €`],
                 ["Edad al dejarlo", `${age} años`],
-              ].map(([a, b], i) => (
+              ] as [string, string][]).map(([a, b], i) => (
                 <div key={a} style={{ ...rowB, borderTop: i ? rowB.borderTop : "none" }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>{a}</span>
                   <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{b}</span>
@@ -321,10 +335,10 @@ export default function Entrada() {
                 </div>
               ))}
             </div>
-            <p style={{ margin: "12px 0 0", fontSize: 12.5, lineHeight: 1.4, color: "#6f665d" }}>Paquetes-año: cigarrillos al día ÷ 20 × años fumando. Contamos el cigarrillo que lleva cada porro.</p>
+            {porros && <p style={{ margin: "12px 0 0", fontSize: 12.5, lineHeight: 1.4, color: "#6f665d" }}>Cada porro lleva un cigarrillo de tabaco, así que también cuenta en el total.</p>}
           </>
         )}
-        {step === 10 && (
+        {step === 7 && (
           <>
             <p style={eyebrow}>Tu plan</p>
             <h1 style={{ margin: 0, fontSize: 40, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1.02 }}>
@@ -361,7 +375,7 @@ export default function Entrada() {
             {calc.c > 0 && <p style={{ margin: "10px 4px 0", fontSize: 12.5, color: "#6f665d" }}>CAST {calc.c}/24 · {FASE_N[fase]}</p>}
           </>
         )}
-        {step === 11 && (
+        {step === 8 && (
           <>
             <p style={eyebrow}>{daysToD > 0 ? "Hasta el día D" : "Día D"}</p>
             {daysToD > 0 ? (
