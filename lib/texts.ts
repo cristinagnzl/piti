@@ -9,6 +9,7 @@ export function numWord(n: number) {
 }
 
 export function compromisoText(day: number) {
+  if (day <= 0) return "Hoy me quedo dentro de mi límite. Cada uno menos me acerca al día D.";
   const n = Math.max(1, day);
   const lead = n === 1 ? "Primer día sin porro" : `${numWord(n)} días sin porro`;
   let tail: string;
