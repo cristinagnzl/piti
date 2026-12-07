@@ -62,7 +62,7 @@ export default function Inicio() {
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0, fontSize: 34, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1 }}>Hoy</h1>
             <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 500, color: "var(--ink-body)", whiteSpace: "nowrap" }}>
-              {fmtDayShort(now)} · {day > 0 ? `Día ${day} sin ${sub === "porro" ? "porros" : "tabaco"}` : `Día D en ${1 - day} ${1 - day === 1 ? "día" : "días"}`}
+              {fmtDayShort(now)} · {day > 0 ? `Día ${day} sin ${sub === "porro" ? "porros" : "tabaco"}` : `Lo dejas en ${1 - day} ${1 - day === 1 ? "día" : "días"}`}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -318,7 +318,7 @@ function Counter({ sub, now }: { sub: Sub; now: number }) {
   );
 }
 
-/* ---------- Antes del día D ---------- */
+/* ---------- Antes de dejarlo ---------- */
 
 function PreCounter({ sub, now }: { sub: Sub; now: number }) {
   const st = useStore();
@@ -371,7 +371,7 @@ function PreCounter({ sub, now }: { sub: Sub; now: number }) {
           {over
             ? `Te has pasado ${today - limit}. No pasa nada: mañana el límite vuelve a bajar.`
             : today === 0
-              ? `Pulsa + cada vez que fumes. El límite baja un poco cada día hasta el día D.`
+              ? `Pulsa + cada vez que fumes. El límite baja un poco cada día hasta que lo dejes.`
               : left === 0
                 ? "Has llegado a tu límite de hoy. Si te apetece otro, prueba a aguantar el ansia."
                 : `Te ${left === 1 ? "queda" : "quedan"} ${left} para hoy.`}

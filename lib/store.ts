@@ -63,7 +63,7 @@ export type State = {
   empaquetados: { porro: number; tabaco: number }; // unidades ya empaquetadas
   ejerciciosHechos: Record<string, number>;
   notado: Record<string, string[]>;
-  antes: Record<string, { porro: number; tabaco: number }>; // lo fumado antes del día D, por día
+  antes: Record<string, { porro: number; tabaco: number }>; // lo fumado antes de dejarlo, por día
   sub: Sub;
 };
 

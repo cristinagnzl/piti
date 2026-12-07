@@ -286,7 +286,7 @@ export function plural(n: number, one: string, many: string) {
 
 export { dayKey, MIN, HOUR };
 
-/** Antes del día D: límite de hoy, que baja cada día desde lo que fumabas hasta el objetivo. */
+/** Antes de dejarlo: límite de hoy, que baja cada día desde lo que fumabas hasta el objetivo. */
 export function preLimit(st: State, kind: Sub, now = Date.now()) {
   const s = st.settings;
   const d = startOfDay(startOf(s, kind));

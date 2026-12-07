@@ -354,7 +354,7 @@ export default function Entrada() {
               {[
                 ["Dependencia", `${calc.dep} · ${calc.f}/10`],
                 ["Método", "6 semanas"],
-                [porros ? "Día D, porros" : "Día D", fmtD(dDay)],
+                [porros ? "Dejas los porros" : "Lo dejas", fmtD(dDay)],
                 ...(porros ? [["Hasta entonces", `de ${n} a ${reduceTo} al día`]] : []),
                 ...(porros && liado ? [["Tabaco de liar", "desde la semana 5"]] : []),
               ].map(([a, b], i) => (
@@ -365,7 +365,7 @@ export default function Entrada() {
               ))}
             </div>
             <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 14, padding: "0 4px" }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#4a433d" }}>¿Otro día D? Si ya lo has dejado, pon esa fecha.</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "#4a433d" }}>¿Prefieres otro día? Si ya lo has dejado, pon esa fecha.</span>
               <input
                 type="date"
                 value={`${new Date(dDay).getFullYear()}-${String(new Date(dDay).getMonth() + 1).padStart(2, "0")}-${String(new Date(dDay).getDate()).padStart(2, "0")}`}
@@ -378,7 +378,7 @@ export default function Entrada() {
         )}
         {step === 8 && (
           <>
-            <p style={eyebrow}>{daysToD > 0 ? "Hasta el día D" : "Día D"}</p>
+            <p style={eyebrow}>{daysToD > 0 ? "Hasta el día que lo dejas" : "El día que lo dejas"}</p>
             {daysToD > 0 ? (
               <div style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
                 <span style={{ fontSize: 120, fontWeight: 800, letterSpacing: "-0.06em", lineHeight: 0.82 }}>{daysToD}</span>
