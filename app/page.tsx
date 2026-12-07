@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
 import { TabBar } from "@/components/TabBar";
 import { Monton } from "@/components/Monton";
 import { useNow } from "@/components/Theme";
@@ -10,6 +9,7 @@ import { Box, Check, Chevron, Fingerprint, Sliders } from "@/components/Icons";
 import { AnsiaWave } from "@/components/AnsiaWave";
 import { DayLine } from "@/components/DayLine";
 import { setState, useStore, dayKey, Sub } from "@/lib/store";
+import { useHold } from "@/lib/haptic";
 import {
   AREAS,
   areaPct,
@@ -322,15 +322,8 @@ function Counter({ sub, now }: { sub: Sub; now: number }) {
 function AnsiaCard() {
   const st = useStore();
   const router = useRouter();
-  const timer = useRef<number | null>(null);
   const { total, ok, last } = cravingStats(st);
-  const go = () => router.push("/ansia/");
-  const down = () => {
-    timer.current = window.setTimeout(go, 350);
-  };
-  const up = () => {
-    if (timer.current) clearTimeout(timer.current);
-  };
+  const hold = useHold(350, () => router.push("/ansia/"), false, true);
   return (
     <section aria-label="Si te apetece fumar" className="card" style={{ marginTop: 20, borderRadius: 28, padding: "16px 16px 12px" }}>
       <p className="eyebrow">El ansia pasa en 3-5 minutos</p>
@@ -339,13 +332,9 @@ function AnsiaCard() {
       <button
         type="button"
         aria-label="Mantén pulsado para aguantar el ansia"
-        onPointerDown={down}
-        onPointerUp={up}
-        onPointerLeave={up}
-        onClick={go}
-        onContextMenu={(e) => e.preventDefault()}
+        {...hold.props}
         className="press"
-        style={{ position: "relative", display: "block", width: "100%", height: 74, border: 0, borderRadius: 16, background: "var(--paper-2)", overflow: "hidden", boxShadow: "inset 0 0 0 1px rgba(29,26,23,0.12)", cursor: "pointer", padding: 0, WebkitUserSelect: "none", userSelect: "none", touchAction: "manipulation" }}
+        style={{ ...hold.props.style, transform: hold.holding ? "scale(0.97)" : undefined, position: "relative", display: "block", width: "100%", height: 74, border: 0, borderRadius: 16, background: "var(--paper-2)", overflow: "hidden", boxShadow: "inset 0 0 0 1px rgba(29,26,23,0.12)", cursor: "pointer", padding: 0 }}
       >
         <AnsiaWave />
         <span aria-hidden="true" style={{ position: "absolute", left: 22, bottom: 15, width: 13, height: 13, borderRadius: "50%", background: "var(--olive-deep)" }}>
@@ -446,23 +435,8 @@ function TuDia({ now }: { now: number }) {
   const fixed = !!st.compromisos[key];
   const closed = !!st.cierres[key];
   const today = st.sintomas[key] || [];
-  const [holding, setHolding] = useState(false);
-  const t = useRef<number | null>(null);
   const days = dayNumber(st, "porro", now);
-
-  const start = () => {
-    if (fixed) return;
-    setHolding(true);
-    t.current = window.setTimeout(() => {
-      setHolding(false);
-      setState((x) => ({ compromisos: { ...x.compromisos, [key]: Date.now() } }));
-      navigator.vibrate?.(30);
-    }, 900);
-  };
-  const stop = () => {
-    setHolding(false);
-    if (t.current) clearTimeout(t.current);
-  };
+  const { holding, props: holdProps } = useHold(900, () => setState((x) => ({ compromisos: { ...x.compromisos, [key]: Date.now() } })), fixed);
   const toggle = (x: string) => {
     const has = today.includes(x);
     setState((s) => ({ sintomas: { ...s.sintomas, [key]: has ? today.filter((y) => y !== x) : [...today, x] } }));
@@ -479,11 +453,9 @@ function TuDia({ now }: { now: number }) {
         <button
           type="button"
           aria-label={fixed ? "Compromiso de hoy fijado" : "Mantén pulsado para fijar tu compromiso de hoy"}
-          onPointerDown={start}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onContextMenu={(e) => e.preventDefault()}
+          {...holdProps}
           style={{
+            ...holdProps.style,
             flex: "none",
             width: 56,
             height: 56,
@@ -498,9 +470,6 @@ function TuDia({ now }: { now: number }) {
             transform: holding ? "scale(1.12)" : "scale(1)",
             transition: holding ? "transform .9s ease-out" : "transform .35s var(--spring)",
             boxShadow: holding ? "0 0 0 6px rgba(122,127,58,0.25)" : "none",
-            WebkitUserSelect: "none",
-            userSelect: "none",
-            touchAction: "manipulation",
           }}
         >
           {fixed ? <Check size={24} /> : <Fingerprint />}
